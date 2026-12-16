@@ -5,8 +5,9 @@ Design notes (written for this entry):
   long only, fills at the next open with fee, slippage and pool impact.
   Cash is a position: in a falling tape buy-and-hold bleeds, so the bot only
   commits when one of two independent edges fires.
-- Sleeve A (reversion): a 24h drop of at least 5.3% that has stopped making
-  fresh 3h lows. Hourly Solana memes overshoot on thin books; the bounce
+- Sleeve A (reversion): a 24h drop of at least 5.3%, bought deepest-first
+  while the drop is still fresh (waiting for stabilisation forfeited the
+  bounce in dev grading). Hourly Solana memes overshoot on thin books; the bounce
   toward the 24h mean is harvested with a 4.7% take-profit, a 2.9% stop, a
   trailing arm, and a 29-bar timeout so capital never camps in a dead name.
 - Sleeve B (trend): only when breadth confirms (at least 5 of 7 names up over
@@ -149,9 +150,6 @@ def on_batch(state, batch):
         closes = history[sym]
         r24 = ret(closes, DIP_LOOKBACK)
         if r24 is None or r24 > DIP_DROP:
-            continue
-        # stabilisation: last close is not a fresh 3-bar low
-        if len(closes) >= 4 and closes[-1] <= min(closes[-4:-1]):
             continue
         dips.append((r24, sym))
     for r24, sym in sorted(dips):
